@@ -37,5 +37,28 @@ $("cardForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")retur
 $("productForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.products.push({name:f.get("name").trim(),set:f.get("set").trim(),status:f.get("status"),quantity:Math.max(1,Number(f.get("quantity")||1)),price:String(f.get("price")||"0").replace(",","." )});save();e.currentTarget.reset();$("productDialog").close();render();});
 $("priceForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.prices.push({label:f.get("label").trim(),cardPrice:String(f.get("cardPrice")).replace(",","."),shipping:String(f.get("shipping")).replace(",","."),condition:f.get("condition"),country:f.get("country"),date:new Date().toISOString()});save();e.currentTarget.reset();$("priceDialog").close();render();});
 $("cardList").addEventListener("click",e=>{const b=e.target.closest("[data-toggle]");if(!b)return;const x=state.cards[Number(b.dataset.toggle)];x.owned=!x.owned;save();render();});
+
+$("exportBackupBtn").onclick=()=>{
+ const backup={format:"mein-glurak-backup",version:1,createdAt:new Date().toISOString(),state,catalog};
+ const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="mein-glurak-sicherung-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ $("backupStatus").textContent="Sicherung wurde vorbereitet. Speichere die JSON-Datei in der Dateien-App.";
+};
+$("importBackupBtn").onclick=()=>$("backupFile").click();
+$("backupFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const backup=JSON.parse(await file.text()),data=backup.state;
+  if(backup.format!=="mein-glurak-backup"||!data||!Array.isArray(data.cards)||!Array.isArray(data.products)||!Array.isArray(data.prices))throw Error("Ungültige Sicherungsdatei.");
+  if(!confirm("Die aktuellen Einträge werden durch die Sicherung ersetzt. Fortfahren?"))return;
+  state.cards=data.cards;state.products=data.products;state.prices=data.prices;save();
+  if(Array.isArray(backup.catalog)){catalog=backup.catalog;localStorage.setItem(CATALOGKEY,JSON.stringify(catalog));}
+  render();$("backupStatus").textContent="Sicherung erfolgreich importiert.";
+ }catch(err){$("backupStatus").textContent="Import fehlgeschlagen: "+err.message;}
+ finally{e.target.value="";}
+});
+
 if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 render();refreshCatalog();
