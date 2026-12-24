@@ -48,6 +48,12 @@
   <p>Die Kamera- und automatische Kartenerkennung ist in dieser ersten Web-Version noch nicht verbunden.</p>
   <div class="notice">Als nächster Schritt können wir die Kameraansicht und Texterkennung ergänzen. Holo-, Stempel- und Druckvarianten müssen anschließend bestätigt werden.</div>
 </section>
+<section class="panel backup-panel">
+  <h2>Datensicherung</h2>
+  <p class="muted">Speichere regelmäßig eine Sicherung deiner Sammlung, Produkte und Preisstände als Datei.</p>
+  <div class="actions"><button class="primary" id="exportBackupBtn">Sicherung exportieren</button><button class="ghost" id="importBackupBtn">Sicherung importieren</button><input id="backupFile" type="file" accept="application/json,.json" hidden></div>
+  <p class="muted" id="backupStatus" aria-live="polite"></p>
+</section>
 </main>
 <dialog id="cardDialog">
   <form method="dialog" id="cardForm">
