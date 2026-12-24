@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>Mein Glurak</title>
+</head>
+<body>
+<header>
+  <div class="brand">🔥 MEIN GLURAK</div>
+  <div class="sub">DEINE PERSÖNLICHE POKÉMON-SAMMLUNG</div>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-tab="cards">Sammlung</button>
+  <button class="tab" data-tab="sealed">Produkte</button>
+  <button class="tab" data-tab="prices">Preisarchiv</button>
+  <button class="tab" data-tab="scanner">Scanner</button>
+</nav>
+<main>
+<section id="cards" class="panel active">
+  <div class="stats">
+    <div><b id="totalCards">0</b><span>Karteneinträge</span></div>
+    <div><b id="ownedCards">0</b><span>In Besitz</span></div>
+  </div>
+  <input id="cardSearch" class="search" placeholder="Karte, Set oder Variante suchen">
+  <div class="section-head"><h2>Deine Glurak-Karten</h2><button class="primary" id="addCardBtn">＋ Karte</button></div>
+  <div id="cardList" class="list empty">Noch keine Karten erfasst. Füge deine erste deutsche Glurak-Karte hinzu.</div>
+</section>
+<section id="sealed" class="panel">
+  <div class="section-head"><h2>Versiegelte Produkte</h2><button class="primary" id="addProductBtn">＋ Produkt</button></div>
+  <div id="productList" class="list empty">Noch keine Produkte erfasst.</div>
+</section>
+<section id="prices" class="panel">
+  <h2>Preisarchiv</h2>
+  <p class="muted">Jeder Preisstand wird mit Datum gespeichert. Kartenpreis und Versand bleiben getrennt. Es werden keine Live-Preise vorgetäuscht.</p>
+  <div class="section-head"><span class="muted">Gespeicherte Preisstände</span><button class="primary" id="addPriceBtn">＋ Preisstand</button></div>
+  <div id="priceList" class="list empty">Noch keine Preisstände gespeichert.</div>
+</section>
+<section id="scanner" class="panel">
+  <h2>Kartenscanner</h2>
+  <p>Die Kamera- und automatische Kartenerkennung ist in dieser ersten Web-Version noch nicht verbunden.</p>
+  <div class="notice">Als nächster Schritt können wir die Kameraansicht und Texterkennung ergänzen. Holo-, Stempel- und Druckvarianten müssen anschließend bestätigt werden.</div>
+</section>
+</main>
+<dialog id="cardDialog">
+  <form method="dialog" id="cardForm">
+    <h2>Glurak-Karte hinzufügen</h2>
+    <label>Kartenname<input name="name" value="Glurak" required></label>
+    <label>Set<input name="set" placeholder="z. B. Basis-Set" required></label>
+    <label>Kartennummer<input name="number" placeholder="z. B. 4/102" required></label>
+    <label>Druckvariante<select name="variant">
+      <option>Standard</option><option>1. Edition</option><option>Unlimited</option>
+      <option>Holo</option><option>Reverse Holo</option><option>Cracked Ice Holo</option>
+      <option>Cosmos Holo</option><option>Galaxy Holo</option><option>Pokéball Reverse</option>
+      <option>Masterball Reverse</option><option>Promo</option><option>Prerelease-Stempel</option>
+      <option>Pokémon-Center-Stempel</option><option>Set-Logo-Stempel</option>
+      <option>Staff-Stempel</option><option>Play! Pokémon-Stempel</option><option>Andere Sondervariante</option>
+    </select></label>
+    <label>Cardmarket-Link (optional)<input name="url" type="url" placeholder="https://www.cardmarket.com/…"></label>
+    <label class="check"><input name="owned" type="checkbox"> In meinem Besitz</label>
+    <div class="actions"><button class="ghost" value="cancel">Abbrechen</button><button class="primary" value="save">Speichern</button></div>
+  </form>
+</dialog>
+<dialog id="productDialog">
+  <form method="dialog" id="productForm">
+    <h2>Produkt hinzufügen</h2>
+    <label>Produktname<input name="name" placeholder="Booster, ETB, Display …" required></label>
+    <label>Set / Edition<input name="set" required></label>
+    <label>Zustand<select name="status"><option>Versiegelt</option><option>Geöffnet</option></select></label>
+    <label>Menge<input name="quantity" type="number" min="1" value="1"></label>
+    <label>Kaufpreis (€)<input name="price" inputmode="decimal" placeholder="0,00"></label>
+    <div class="actions"><button class="ghost" value="cancel">Abbrechen</button><button class="primary" value="save">Speichern</button></div>
+  </form>
+</dialog>
+<dialog id="priceDialog">
+  <form method="dialog" id="priceForm">
+    <h2>Preisstand speichern</h2>
+    <label>Karte / Variante<input name="label" placeholder="Glurak – Basis-Set – Holo" required></label>
+    <label>Kartenpreis (€)<input name="cardPrice" inputmode="decimal" placeholder="0,00" required></label>
+    <label>Versand (€)<input name="shipping" inputmode="decimal" placeholder="0,00" required></label>
+    <label>Zustand<select name="condition"><option>Near Mint</option><option>Excellent</option><option>Good</option><option>Played</option><option>Damaged</option></select></label>
+    <label>Verkäuferland<select name="country"><option>Deutschland</option><option>Österreich</option><option>Andere</option></select></label>
+    <div class="actions"><button class="ghost" value="cancel">Abbrechen</button><button class="primary" value="save">Speichern</button></div>
+  </form>
+</dialog>
+<footer>MEIN GLURAK <span>Lokale Daten auf diesem Gerät</span></footer>
+<script src="app.js"></script>
+</body></html>
