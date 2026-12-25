@@ -11,3 +11,5 @@
 .scanner-manual label{margin-top:0}
 #scannerStatus{min-height:22px}
 .backup-panel{margin-top:25px;padding:16px;border:1px solid #38291a;border-radius:14px;background:#171411}
+
+.card-thumb{width:62px;height:86px;object-fit:contain;flex:0 0 62px;background:#0d0c0b;border:1px solid #49351e;border-radius:7px}
