@@ -13,3 +13,5 @@
 .backup-panel{margin-top:25px;padding:16px;border:1px solid #38291a;border-radius:14px;background:#171411}
 
 .card-thumb{width:62px;height:86px;object-fit:contain;flex:0 0 62px;background:#0d0c0b;border:1px solid #49351e;border-radius:7px}
+
+#variantsList{margin-top:12px}.backup-panel .search{margin-top:10px}.backup-panel .catalog-item{align-items:flex-start}.backup-panel .catalog-item small{line-height:1.35}
