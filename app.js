@@ -74,7 +74,7 @@ $("cardList").addEventListener("click",e=>{
   const value=prompt("Füge die direkte Cardmarket-Produktadresse dieser deutschen Karte ein:",card.url||"");
   if(value===null)return;
   const url=value.trim();
-  if(url&&!/^https?:\\/\\/(www\\.)?cardmarket\\.com\\//i.test(url)){alert("Bitte eine gültige Cardmarket-Adresse einfügen.");return;}
+  if(url&&!(url.startsWith("https://www.cardmarket.com/")||url.startsWith("https://cardmarket.com/"))){alert("Bitte eine gültige Cardmarket-Adresse einfügen.");return;}
   card.url=url;save();render();return;
  }
  const b=e.target.closest("[data-toggle]");if(!b)return;
