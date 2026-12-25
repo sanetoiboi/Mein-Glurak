@@ -35,7 +35,7 @@ async function refreshCatalog(){
  const status=$("catalogStatus"),btn=$("refreshCatalogBtn");status.textContent="Suche deutsche Glurak-Karten bei TCGdex …";btn.disabled=true;
  try{
   const r=await fetch("https://api.tcgdex.net/v2/de/cards?name=Glurak",{cache:"no-store"});if(!r.ok)throw Error("TCGdex-Fehler "+r.status);
-  const rows=await r.json(),base=rows.filter(x=>/glurak/i.test(x.name));
+  const rows=await r.json(),base=rows.filter(x=>/glurak/i.test(x.name||""));if(!base.length){if(catalog.length){status.textContent="Die Datenquelle lieferte keine Karten. Dein gespeicherter Katalog bleibt erhalten.";renderCatalog();return;}throw Error("Die Datenquelle lieferte keine Glurak-Karten.");}
   const detail=await Promise.all(base.map(async x=>{const item={id:x.id,name:x.name,localId:x.localId,setId:x.id.split("-")[0],setName:x.id.split("-")[0],image:x.image||"",variants:{}};try{const d=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(x.id));if(d.ok){const v=await d.json();item.setName=v.set?.name||item.setName;item.image=v.image||item.image;item.variants=v.variants||{};item.variantsDetailed=v.variants_detailed||[];item.rarity=v.rarity||"";}}catch{}return item;}));
   catalog=detail.sort((x,y)=>x.setName.localeCompare(y.setName,"de")||x.localId.localeCompare(y.localId,"de",{numeric:true}));
   try{
