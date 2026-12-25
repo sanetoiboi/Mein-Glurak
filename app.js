@@ -17,7 +17,11 @@ function render(){
  renderVariants();
 }
 function renderCatalog(){
- $("catalogList").innerHTML=catalog.map(c=>{const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":"");return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small></div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`}).join("");
+ $("catalogList").innerHTML=catalog.map(c=>{
+  const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":""),refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
+  const refLine=variants.length?'<small>Varianten-Referenz (international): '+esc(variants.join(", "))+'</small>':"";
+  return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small>${refLine}</div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`;
+ }).join("");
 }
 async function refreshCatalog(){
  const status=$("catalogStatus"),btn=$("refreshCatalogBtn");status.textContent="Suche deutsche Glurak-Karten bei TCGdex …";btn.disabled=true;
