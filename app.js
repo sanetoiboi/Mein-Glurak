@@ -23,7 +23,7 @@ function renderCatalog(){
   const apiVariants=Object.entries(c.variants||{}).filter(([,yes])=>yes).map(([name])=>({normal:"Normal",reverse:"Reverse Holo",holo:"Holo",firstEdition:"1. Edition",wPromo:"Promo"}[name]||name));
   const shown=[...new Set([...apiVariants,...variants])];
   const refLine=shown.length?'<small>Bekannte Drucke: '+esc(shown.join(", "))+'</small>':"";
-  return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small>${c.rarity?'<small>'+esc(c.rarity)+'</small>':""}${refLine}</div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`;
+  return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" onerror="if(!this.dataset.retry){this.dataset.retry=1;this.src=this.src.replace(\'/high.webp\',\'/low.webp\')}else{this.style.display=\'none\'}" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small>${c.rarity?'<small>'+esc(c.rarity)+'</small>':""}${refLine}</div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`;
  }).join("");
 }
 async function refreshCatalog(){
@@ -42,6 +42,12 @@ async function refreshCatalog(){
      source:"CardCorpus",variant:"Standard"
     }));
     const byId=new Map(catalog.map(x=>[x.id,x]));
+    const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+    for(const card of catalog){
+     if(card.image||card.imageUrl)continue;
+     const match=extra.find(x=>norm(x.name)===norm(card.name)&&norm(x.localId)===norm(card.localId));
+     if(match&&match.imageUrl)card.imageUrl=match.imageUrl;
+    }
     for(const x of extra)if(!byId.has(x.id))byId.set(x.id,x);
     catalog=[...byId.values()].sort((a,b)=>a.setName.localeCompare(b.setName,"de")||a.localId.localeCompare(b.localId,"de",{numeric:true}));
     status.textContent="Aktualisiert: TCGdex + CardCorpus · "+catalog.length+" Katalogeinträge (CardCorpus ergänzt "+extra.length+" deutsche Glurak-Karten).";
