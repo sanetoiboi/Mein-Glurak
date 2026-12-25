@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id),save=()=>localStorage.setItem(DBKEY,JSON
 const money=v=>Number(v||0).toLocaleString("de-AT",{style:"currency",currency:"EUR"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let catalog=JSON.parse(localStorage.getItem(CATALOGKEY)||"[]");
+const imageSrc=image=>{if(!image)return "";return /\.(avif|webp|png|jpe?g)(\?.*)?$/i.test(image)?image:image.replace(/\/$/,"")+"/high.webp";};
 function render(){
  $("totalCards").textContent=state.cards.length;$("ownedCards").textContent=state.cards.filter(x=>x.owned).length;
  const q=$("cardSearch").value.toLowerCase(),cards=state.cards.filter(x=>[x.name,x.set,x.variant,x.number].join(" ").toLowerCase().includes(q));
@@ -18,7 +19,7 @@ function render(){
 }
 function renderCatalog(){
  $("catalogList").innerHTML=catalog.map(c=>{
-  const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":""),refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
+  const added=state.cards.some(x=>x.catalogId===c.id),img=imageSrc(c.imageUrl||c.image),refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
   const apiVariants=Object.entries(c.variants||{}).filter(([,yes])=>yes).map(([name])=>({normal:"Normal",reverse:"Reverse Holo",holo:"Holo",firstEdition:"1. Edition",wPromo:"Promo"}[name]||name));
   const shown=[...new Set([...apiVariants,...variants])];
   const refLine=shown.length?'<small>Bekannte Drucke: '+esc(shown.join(", "))+'</small>':"";
