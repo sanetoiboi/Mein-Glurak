@@ -108,7 +108,7 @@ function parseCSV(text){
  const headers=rows.shift().map(x=>x.trim().replace(/^\\uFEFF/,""));
  return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()]))).filter(x=>x.Id&&x.Name).map(x=>({Locale:x.Locale,Series:x.Series,Set:x.Set,Id:x.Id,Number:x.Number,Name:x.Name,Variant:x.Variant,Rarity:x.Rarity,Illustrator:x.Illustrator}));
 }
-$("importVariantsBtn").onclick=()=>$("variantsFile").click();
+$("importVariantsBtn").addEventListener("click",e=>{e.preventDefault();const picker=$("variantsFile");$("variantsStatus").textContent="Bitte wähle glurak.csv aus der Dateien-App.";picker.click();});
 $("variantsFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
