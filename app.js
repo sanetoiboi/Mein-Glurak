@@ -42,12 +42,8 @@ async function refreshCatalog(){
      source:"CardCorpus",variant:"Standard"
     }));
     const byId=new Map(catalog.map(x=>[x.id,x]));
-    const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]/g,"");
-    for(const card of catalog){
-     if(card.image||card.imageUrl)continue;
-     const match=extra.find(x=>norm(x.name)===norm(card.name)&&norm(x.localId)===norm(card.localId));
-     if(match&&match.imageUrl)card.imageUrl=match.imageUrl;
-    }
+    // Kein Bild aus einem anderen Set übernehmen: gleiche Namen/Nummern kommen mehrfach vor.
+    // CardCorpus-Bilder bleiben nur bei ihren eigenen Datensätzen erhalten.
     for(const x of extra)if(!byId.has(x.id))byId.set(x.id,x);
     catalog=[...byId.values()].sort((a,b)=>a.setName.localeCompare(b.setName,"de")||a.localId.localeCompare(b.localId,"de",{numeric:true}));
     status.textContent="Aktualisiert: TCGdex + CardCorpus · "+catalog.length+" Katalogeinträge (CardCorpus ergänzt "+extra.length+" deutsche Glurak-Karten).";
