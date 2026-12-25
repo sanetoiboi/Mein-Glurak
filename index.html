@@ -32,6 +32,12 @@
   <div id="cardList" class="list empty">Noch keine Karten erfasst. Füge deine erste deutsche Glurak-Karte hinzu.</div>
   <div class="section-head"><h2>Deutscher Glurak-Katalog</h2><button class="ghost" id="refreshCatalogBtn">Aktualisieren</button></div>
   <p id="catalogStatus" class="muted">Katalog wird automatisch mit TCGdex abgeglichen …</p><div id="catalogList" class="catalog-list"></div>
+  <section class="backup-panel">
+    <h2>Datensicherung</h2>
+    <p class="muted">Speichere regelmäßig eine Sicherung deiner Sammlung, Produkte und Preisstände als Datei.</p>
+    <div class="actions"><button class="primary" id="exportBackupBtn">Sicherung exportieren</button><button class="ghost" id="importBackupBtn">Sicherung importieren</button><input id="backupFile" type="file" accept="application/json,.json" hidden></div>
+    <p class="muted" id="backupStatus" aria-live="polite"></p>
+  </section>
 </section>
 <section id="sealed" class="panel">
   <div class="section-head"><h2>Versiegelte Produkte</h2><button class="primary" id="addProductBtn">＋ Produkt</button></div>
@@ -47,12 +53,6 @@
   <h2>Kartenscanner</h2>
   <p>Die Kamera- und automatische Kartenerkennung ist in dieser ersten Web-Version noch nicht verbunden.</p>
   <div class="notice">Als nächster Schritt können wir die Kameraansicht und Texterkennung ergänzen. Holo-, Stempel- und Druckvarianten müssen anschließend bestätigt werden.</div>
-</section>
-<section class="panel backup-panel">
-  <h2>Datensicherung</h2>
-  <p class="muted">Speichere regelmäßig eine Sicherung deiner Sammlung, Produkte und Preisstände als Datei.</p>
-  <div class="actions"><button class="primary" id="exportBackupBtn">Sicherung exportieren</button><button class="ghost" id="importBackupBtn">Sicherung importieren</button><input id="backupFile" type="file" accept="application/json,.json" hidden></div>
-  <p class="muted" id="backupStatus" aria-live="polite"></p>
 </section>
 </main>
 <dialog id="cardDialog">
