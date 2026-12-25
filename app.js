@@ -47,9 +47,14 @@ async function refreshCatalog(){
      source:"CardCorpus",variant:"Standard"
     }));
     const byId=new Map(catalog.map(x=>[x.id,x]));
-    // Kein Bild aus einem anderen Set übernehmen: gleiche Namen/Nummern kommen mehrfach vor.
-    // CardCorpus-Bilder bleiben nur bei ihren eigenen Datensätzen erhalten.
-    for(const x of extra)if(!byId.has(x.id))byId.set(x.id,x);
+    // Sprach-Dubletten zwischen Quellen zusammenführen: gleicher Kartenname + gleiche Sammlernummer.
+    // Der TCGdex-Eintrag bleibt bevorzugt, damit der deutsche Setname angezeigt wird.
+    const cardKey=x=>[String(x.name||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""),String(x.localId||"").toLowerCase().replace(/\\s/g,"")].join("|");
+    const knownCards=new Set([...byId.values()].map(cardKey));
+    for(const x of extra){
+     if(byId.has(x.id)||knownCards.has(cardKey(x)))continue;
+     byId.set(x.id,x);knownCards.add(cardKey(x));
+    }
     catalog=[...byId.values()].sort((a,b)=>a.setName.localeCompare(b.setName,"de")||a.localId.localeCompare(b.localId,"de",{numeric:true}));
     status.textContent="Aktualisiert: TCGdex + CardCorpus · "+catalog.length+" Katalogeinträge (CardCorpus ergänzt "+extra.length+" deutsche Glurak-Karten).";
    }else status.textContent="TCGdex aktualisiert; CardCorpus derzeit nicht erreichbar.";
