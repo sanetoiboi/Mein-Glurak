@@ -77,5 +77,68 @@ $("backupFile").addEventListener("change",async e=>{
  finally{e.target.value="";}
 });
 
+
+let scannerStream=null;
+async function startScannerCamera(){
+ const status=$("scannerStatus");
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error("Kamerazugriff wird in diesem Browser nicht unterstützt.");
+  scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:1600},},audio:false});
+  $("scannerVideo").srcObject=scannerStream;await $("scannerVideo").play();
+  $("scannerVideo").style.display="block";$("scannerPlaceholder").style.display="none";
+  $("captureCardBtn").disabled=false;$("stopCameraBtn").disabled=false;$("startCameraBtn").disabled=true;
+  status.textContent="Kamera aktiv. Halte die ganze Karte ruhig und möglichst gerade ins Bild.";
+ }catch(err){status.textContent="Kamera konnte nicht gestartet werden: "+err.message+" Bitte Kamerazugriff in Safari erlauben.";}
+}
+function stopScannerCamera(){
+ if(scannerStream){scannerStream.getTracks().forEach(t=>t.stop());scannerStream=null;}
+ $("scannerVideo").srcObject=null;$("scannerVideo").style.display="none";$("scannerPlaceholder").style.display="grid";
+ $("captureCardBtn").disabled=true;$("stopCameraBtn").disabled=true;$("startCameraBtn").disabled=false;
+}
+async function scanCapturedCard(){
+ const video=$("scannerVideo"),canvas=$("scannerCanvas"),status=$("scannerStatus");
+ if(!video.videoWidth){status.textContent="Bitte zuerst die Kamera starten.";return;}
+ const ctx=canvas.getContext("2d");canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ status.textContent="Karte wird gelesen … Beim ersten Start wird die Texterkennung geladen.";
+ try{
+  if(!window.Tesseract)throw Error("Texterkennung konnte nicht geladen werden. Prüfe deine Internetverbindung.");
+  const result=await Tesseract.recognize(canvas,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Texterkennung: "+Math.round((m.progress||0)*100)+" %";}});
+  const textFound=result.data.text||"";
+  const lines=textFound.split(/\n/).map(x=>x.trim()).filter(x=>x.length>2);
+  const candidates=[...lines.slice(0,5),...lines].map(x=>x.replace(/[^\p{L}\p{N} -]/gu," ").trim()).filter(Boolean);
+  $("scannerQuery").value=candidates[0]||"";
+  if(!candidates.length)throw Error("Kein lesbarer Kartenname erkannt. Bitte näher herangehen oder den Namen eingeben.");
+  status.textContent="Erkannter Text: "+lines.slice(0,3).join(" · ")+" — suche passende Karten …";
+  await searchScannerCards(candidates[0]);
+ }catch(err){status.textContent="Erkennung nicht erfolgreich: "+err.message;}
+}
+async function searchScannerCards(query){
+ const status=$("scannerStatus"),out=$("scannerResults");query=String(query||"").trim();
+ if(!query){status.textContent="Bitte einen Kartennamen eingeben.";return;}
+ status.textContent="Suche „"+query+"“ bei TCGdex …";out.innerHTML="";
+ try{
+  const r=await fetch("https://api.tcgdex.net/v2/de/cards?name="+encodeURIComponent(query),{cache:"no-store"});
+  if(!r.ok)throw Error("TCGdex-Fehler "+r.status);
+  const rows=await r.json();
+  if(!Array.isArray(rows)||!rows.length){status.textContent="Keine passende deutsche Karte gefunden. Versuche nur den Pokémon-Namen.";return;}
+  const matches=rows.slice(0,12);
+  out.innerHTML=matches.map(c=>{const img=c.image?c.image+"/low.webp":"";const glurak=/glurak/i.test(c.name||"");return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🃏</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>Set-ID: ${esc(c.id.split("-")[0])} · Nr. ${esc(c.localId)}</small><small>${glurak?"Glurak – für deine Sammlung geeignet":"Pokémon-Karte erkannt"}</small></div>${glurak?'<button class="primary" data-scan-import="'+esc(c.id)+'">Zu Sammlung</button>':''}</article>`}).join("");
+  status.textContent=matches.length+" mögliche Treffer für „"+query+"“. Bitte Bild, Set und Nummer vergleichen.";
+ }catch(err){status.textContent="Suche fehlgeschlagen: "+err.message;}
+}
+$("startCameraBtn").addEventListener("click",startScannerCamera);
+$("stopCameraBtn").addEventListener("click",stopScannerCamera);
+$("captureCardBtn").addEventListener("click",scanCapturedCard);
+$("searchScannerBtn").addEventListener("click",()=>searchScannerCards($("scannerQuery").value));
+$("scannerQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchScannerCards(e.currentTarget.value);}});
+$("scannerResults").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-scan-import]");if(!b)return;
+ const id=b.dataset.scanImport;if(state.cards.some(x=>x.catalogId===id)){b.disabled=true;b.textContent="Erfasst";return;}
+ try{
+  const r=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(id));if(!r.ok)throw Error("Kartendetails nicht verfügbar.");
+  const c=await r.json();state.cards.push({catalogId:c.id,name:c.name,set:c.set?.name||c.id.split("-")[0],number:c.localId,variant:"Variante prüfen",url:"",owned:false,tcgdexImage:c.image||""});save();render();b.disabled=true;b.textContent="Erfasst";$("scannerStatus").textContent="Glurak wurde in deine Sammlung übernommen. Druckvariante bitte prüfen.";
+ }catch(err){$("scannerStatus").textContent=err.message;}
+});
+
 if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 render();refreshCatalog();
