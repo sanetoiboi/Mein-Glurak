@@ -103,12 +103,12 @@ function renderVariants(){
 }
 function parseCSV(text){
  const rows=[];let row=[],cell="",quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===";"&&!quoted){row.push(cell);cell="";}else if((ch==="\\n"||ch==="\\r")&&!quoted){if(ch==="\\r"&&text[i+1]==="\\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=ch;}
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===";"&&!quoted){row.push(cell);cell="";}else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=ch;}
  row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
- const headers=rows.shift().map(x=>x.trim().replace(/^\\uFEFF/,""));
+ const headers=rows.shift().map(x=>x.trim().replace(/^\uFEFF/,""));
  return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()]))).filter(x=>x.Id&&x.Name).map(x=>({Locale:x.Locale,Series:x.Series,Set:x.Set,Id:x.Id,Number:x.Number,Name:x.Name,Variant:x.Variant,Rarity:x.Rarity,Illustrator:x.Illustrator}));
 }
-$("importVariantsBtn").addEventListener("click",e=>{e.preventDefault();const picker=$("variantsFile");$("variantsStatus").textContent="Bitte wähle glurak.csv aus der Dateien-App.";picker.click();});
+$("importVariantsBtn").addEventListener("click",e=>{e.preventDefault();$("variantsStatus").textContent="Bitte tippe unten auf „Datei auswählen“."; $("variantsFile").focus();});
 $("variantsFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
