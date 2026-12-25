@@ -49,7 +49,7 @@ async function refreshCatalog(){
     const byId=new Map(catalog.map(x=>[x.id,x]));
     // Sprach-Dubletten zwischen Quellen zusammenführen: gleicher Kartenname + gleiche Sammlernummer.
     // Der TCGdex-Eintrag bleibt bevorzugt, damit der deutsche Setname angezeigt wird.
-    const cardKey=x=>[String(x.name||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""),String(x.localId||"").toLowerCase().replace(/\\s/g,"")].join("|");
+    const cardKey=x=>[String(x.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,""),String(x.localId||"").toLowerCase().replace(/\s/g,"")].join("|");
     const knownCards=new Set([...byId.values()].map(cardKey));
     for(const x of extra){
      if(byId.has(x.id)||knownCards.has(cardKey(x)))continue;
