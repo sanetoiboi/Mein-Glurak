@@ -4,6 +4,9 @@ const $=id=>document.getElementById(id),save=()=>localStorage.setItem(DBKEY,JSON
 const money=v=>Number(v||0).toLocaleString("de-AT",{style:"currency",currency:"EUR"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let catalog=JSON.parse(localStorage.getItem(CATALOGKEY)||"[]");
+ // Alte CardCorpus-Einträge aus früheren Katalogversionen entfernen.
+ catalog=catalog.filter(card=>card.source!=="CardCorpus");
+ localStorage.setItem(CATALOGKEY,JSON.stringify(catalog));
 const imageSrc=image=>{if(!image)return "";return /\.(avif|webp|png|jpe?g)(\?.*)?$/i.test(image)?image:image.replace(/\/$/,"")+"/high.webp";};
 function render(){
  $("totalCards").textContent=state.cards.length;$("ownedCards").textContent=state.cards.filter(x=>x.owned).length;
