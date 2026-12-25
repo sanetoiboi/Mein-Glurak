@@ -50,9 +50,14 @@
   <div id="priceList" class="list empty">Noch keine Preisstände gespeichert.</div>
 </section>
 <section id="scanner" class="panel">
-  <h2>Kartenscanner</h2>
-  <p>Die Kamera- und automatische Kartenerkennung ist in dieser ersten Web-Version noch nicht verbunden.</p>
-  <div class="notice">Als nächster Schritt können wir die Kameraansicht und Texterkennung ergänzen. Holo-, Stempel- und Druckvarianten müssen anschließend bestätigt werden.</div>
+  <h2>Pokémon-Kartenscanner</h2>
+  <p class="muted">Richte die Karte möglichst gerade und gut beleuchtet aus. Die Texterkennung sucht anschließend nach passenden deutschen Kartendaten.</p>
+  <div class="scanner-view"><video id="scannerVideo" playsinline muted></video><div id="scannerPlaceholder">📷<br>Live-Kamera noch nicht gestartet</div></div>
+  <div class="actions scanner-actions"><button class="primary" id="startCameraBtn">Kamera starten</button><button class="ghost" id="captureCardBtn" disabled>Foto aufnehmen</button><button class="ghost" id="stopCameraBtn" disabled>Kamera stoppen</button></div>
+  <canvas id="scannerCanvas" hidden></canvas>
+  <p id="scannerStatus" class="muted" aria-live="polite">Die Kamera wird erst nach deinem Tippen aktiviert.</p>
+  <div id="scannerResults" class="catalog-list"></div>
+  <div class="scanner-manual"><label>Oder Kartenname eingeben<input id="scannerQuery" placeholder="z. B. Glurak, Pikachu, Bisasam"></label><button class="primary" id="searchScannerBtn">Karte suchen</button></div>
 </section>
 </main>
 <dialog id="cardDialog">
@@ -97,5 +102,6 @@
   </form>
 </dialog>
 <footer>MEIN GLURAK <span>Lokale Daten auf diesem Gerät</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="app.js"></script>
 </body></html>
