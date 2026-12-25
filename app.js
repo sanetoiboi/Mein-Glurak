@@ -18,8 +18,13 @@ function render(){
  renderVariants();
 }
 function renderCatalog(){
+ const imageOwners=new Map();
  $("catalogList").innerHTML=catalog.map(c=>{
-  const added=state.cards.some(x=>x.catalogId===c.id),img=imageSrc(c.imageUrl||c.image),refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
+  const added=state.cards.some(x=>x.catalogId===c.id),rawImage=c.imageUrl||c.image,imageKey=rawImage?String(rawImage).replace(/\\/(high|low)\\.webp$/,""):"",ownerKey=String(c.setId||c.setName)+"|"+imageKey;
+  let img=imageSrc(rawImage);
+  if(imageKey&&imageOwners.has(ownerKey)&&imageOwners.get(ownerKey)!==String(c.localId))img="";
+  else if(imageKey)imageOwners.set(ownerKey,String(c.localId));
+  const refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
   const apiVariants=Object.entries(c.variants||{}).filter(([,yes])=>yes).map(([name])=>({normal:"Normal",reverse:"Reverse Holo",holo:"Holo",firstEdition:"1. Edition",wPromo:"Promo"}[name]||name));
   const shown=[...new Set([...apiVariants,...variants])];
   const refLine=shown.length?'<small>Bekannte Drucke: '+esc(shown.join(", "))+'</small>':"";
