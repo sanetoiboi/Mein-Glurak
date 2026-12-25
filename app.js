@@ -19,8 +19,10 @@ function render(){
 function renderCatalog(){
  $("catalogList").innerHTML=catalog.map(c=>{
   const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":""),refs=(variantReference||[]).filter(v=>v.Id===c.id),variants=[...new Set(refs.map(v=>v.Variant).filter(Boolean))];
-  const refLine=variants.length?'<small>Varianten-Referenz (international): '+esc(variants.join(", "))+'</small>':"";
-  return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small>${refLine}</div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`;
+  const apiVariants=Object.entries(c.variants||{}).filter(([,yes])=>yes).map(([name])=>({normal:"Normal",reverse:"Reverse Holo",holo:"Holo",firstEdition:"1. Edition",wPromo:"Promo"}[name]||name));
+  const shown=[...new Set([...apiVariants,...variants])];
+  const refLine=shown.length?'<small>Bekannte Drucke: '+esc(shown.join(", "))+'</small>':"";
+  return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small>${c.rarity?'<small>'+esc(c.rarity)+'</small>':""}${refLine}</div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`;
  }).join("");
 }
 async function refreshCatalog(){
@@ -28,7 +30,7 @@ async function refreshCatalog(){
  try{
   const r=await fetch("https://api.tcgdex.net/v2/de/cards?name=Glurak",{cache:"no-store"});if(!r.ok)throw Error("TCGdex-Fehler "+r.status);
   const rows=await r.json(),base=rows.filter(x=>/glurak/i.test(x.name));
-  const detail=await Promise.all(base.map(async x=>{const item={id:x.id,name:x.name,localId:x.localId,setId:x.id.split("-")[0],setName:x.id.split("-")[0],image:x.image||""};try{const d=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(x.id));if(d.ok){const v=await d.json();item.setName=v.set?.name||item.setName;item.image=v.image||item.image;}}catch{}return item;}));
+  const detail=await Promise.all(base.map(async x=>{const item={id:x.id,name:x.name,localId:x.localId,setId:x.id.split("-")[0],setName:x.id.split("-")[0],image:x.image||"",variants:{}};try{const d=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(x.id));if(d.ok){const v=await d.json();item.setName=v.set?.name||item.setName;item.image=v.image||item.image;item.variants=v.variants||{};item.variantsDetailed=v.variants_detailed||[];item.rarity=v.rarity||"";}}catch{}return item;}));
   catalog=detail.sort((x,y)=>x.setName.localeCompare(y.setName,"de")||x.localId.localeCompare(y.localId,"de",{numeric:true}));
   try{
    const cc=await fetch("https://pokemon.cardcorpus.com/v1/pokemon-cards/german/6.json",{cache:"no-store"});
