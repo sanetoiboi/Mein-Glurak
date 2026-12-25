@@ -38,7 +38,6 @@ $("productForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")re
 $("priceForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.prices.push({label:f.get("label").trim(),cardPrice:String(f.get("cardPrice")).replace(",","."),shipping:String(f.get("shipping")).replace(",","."),condition:f.get("condition"),country:f.get("country"),date:new Date().toISOString()});save();e.currentTarget.reset();$("priceDialog").close();render();});
 $("cardList").addEventListener("click",e=>{const b=e.target.closest("[data-toggle]");if(!b)return;const x=state.cards[Number(b.dataset.toggle)];x.owned=!x.owned;save();render();});
 
-$("[unused]");
 $("exportBackupBtn").addEventListener("click",async()=>{
  const button=$("exportBackupBtn"),status=$("backupStatus");
  try{
@@ -82,7 +81,7 @@ let scannerStream=null;
 async function startScannerCamera(){
  const status=$("scannerStatus");
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw Error("Kamerazugriff wird in diesem Browser nicht unterstützt.");
+  if(!navigator.mediaDevices?.getUserMedia){$("scannerStatus").textContent="Live-Kamera nicht verfügbar. Öffne stattdessen die iPhone-Kamera …";$("scannerPhotoInput").click();return;}
   scannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:1600},},audio:false});
   $("scannerVideo").srcObject=scannerStream;await $("scannerVideo").play();
   $("scannerVideo").style.display="block";$("scannerPlaceholder").style.display="none";
@@ -95,14 +94,42 @@ function stopScannerCamera(){
  $("scannerVideo").srcObject=null;$("scannerVideo").style.display="none";$("scannerPlaceholder").style.display="grid";
  $("captureCardBtn").disabled=true;$("stopCameraBtn").disabled=true;$("startCameraBtn").disabled=false;
 }
+let scannerOCRPromise=null;
+function loadScannerOCR(){
+ if(window.Tesseract)return Promise.resolve();
+ if(!scannerOCRPromise)scannerOCRPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  script.onload=()=>window.Tesseract?resolve():reject(Error("Texterkennung nicht verfügbar."));
+  script.onerror=()=>reject(Error("Texterkennung konnte nicht geladen werden. Bitte Internetverbindung prüfen."));
+  document.head.appendChild(script);
+ });
+ return scannerOCRPromise;
+}
+async function scanPhotoFile(file){
+ if(!file)return;
+ const status=$("scannerStatus"),canvas=$("scannerCanvas");
+ status.textContent="Foto wird vorbereitet …";
+ try{
+  const bitmap=await createImageBitmap(file),ctx=canvas.getContext("2d");
+  canvas.width=bitmap.width;canvas.height=bitmap.height;ctx.drawImage(bitmap,0,0);bitmap.close();
+  status.textContent="Karte wird gelesen …";
+  await loadScannerOCR();
+  const result=await window.Tesseract.recognize(canvas,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Texterkennung: "+Math.round((m.progress||0)*100)+" %";}});
+  const lines=(result.data.text||"").split(/\\n/).map(x=>x.trim()).filter(x=>x.length>2);
+  if(!lines.length)throw Error("Kein Text erkannt. Gib den Kartennamen bitte unten ein.");
+  $("scannerQuery").value=lines[0].replace(/[^\\p{L}\\p{N} -]/gu," ").trim();
+  status.textContent="Erkannter Text: "+lines.slice(0,3).join(" · ");
+  await searchScannerCards($("scannerQuery").value);
+ }catch(err){status.textContent="Foto-Erkennung: "+err.message+" Du kannst den Namen auch manuell eingeben.";}
+}
 async function scanCapturedCard(){
  const video=$("scannerVideo"),canvas=$("scannerCanvas"),status=$("scannerStatus");
  if(!video.videoWidth){status.textContent="Bitte zuerst die Kamera starten.";return;}
  const ctx=canvas.getContext("2d");canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0,canvas.width,canvas.height);
  status.textContent="Karte wird gelesen … Beim ersten Start wird die Texterkennung geladen.";
  try{
-  if(!window.Tesseract)throw Error("Texterkennung konnte nicht geladen werden. Prüfe deine Internetverbindung.");
-  const result=await Tesseract.recognize(canvas,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Texterkennung: "+Math.round((m.progress||0)*100)+" %";}});
+  await loadScannerOCR();
+  const result=await window.Tesseract.recognize(canvas,"eng",{logger:m=>{if(m.status==="recognizing text")status.textContent="Texterkennung: "+Math.round((m.progress||0)*100)+" %";}});
   const textFound=result.data.text||"";
   const lines=textFound.split(/\n/).map(x=>x.trim()).filter(x=>x.length>2);
   const candidates=[...lines.slice(0,5),...lines].map(x=>x.replace(/[^\p{L}\p{N} -]/gu," ").trim()).filter(Boolean);
@@ -126,7 +153,7 @@ async function searchScannerCards(query){
   status.textContent=matches.length+" mögliche Treffer für „"+query+"“. Bitte Bild, Set und Nummer vergleichen.";
  }catch(err){status.textContent="Suche fehlgeschlagen: "+err.message;}
 }
-$("startCameraBtn").addEventListener("click",startScannerCamera);
+$("startCameraBtn").addEventListener("click",startScannerCamera);\n$("scannerPhotoInput").addEventListener("change",e=>{scanPhotoFile(e.target.files?.[0]);e.target.value="";});
 $("stopCameraBtn").addEventListener("click",stopScannerCamera);
 $("captureCardBtn").addEventListener("click",scanCapturedCard);
 $("searchScannerBtn").addEventListener("click",()=>searchScannerCards($("scannerQuery").value));
