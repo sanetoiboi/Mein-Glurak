@@ -55,6 +55,7 @@
   <div class="scanner-view"><video id="scannerVideo" playsinline muted></video><div id="scannerPlaceholder">📷<br>Live-Kamera noch nicht gestartet</div></div>
   <div class="actions scanner-actions"><button class="primary" id="startCameraBtn">Kamera starten</button><button class="ghost" id="captureCardBtn" disabled>Foto aufnehmen</button><button class="ghost" id="stopCameraBtn" disabled>Kamera stoppen</button></div>
   <canvas id="scannerCanvas" hidden></canvas>
+  <input id="scannerPhotoInput" type="file" accept="image/*" capture="environment" hidden>
   <p id="scannerStatus" class="muted" aria-live="polite">Die Kamera wird erst nach deinem Tippen aktiviert.</p>
   <div id="scannerResults" class="catalog-list"></div>
   <div class="scanner-manual"><label>Oder Kartenname eingeben<input id="scannerQuery" placeholder="z. B. Glurak, Pikachu, Bisasam"></label><button class="primary" id="searchScannerBtn">Karte suchen</button></div>
@@ -102,6 +103,6 @@
   </form>
 </dialog>
 <footer>MEIN GLURAK <span>Lokale Daten auf diesem Gerät</span></footer>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
 <script src="app.js"></script>
 </body></html>
