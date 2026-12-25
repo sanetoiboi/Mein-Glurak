@@ -101,19 +101,22 @@ function renderVariants(){
  const rows=variantReference.filter(x=>[x.Series,x.Set,x.Id,x.Number,x.Name,x.Variant,x.Rarity].join(" ").toLowerCase().includes(q));
  $("variantsList").innerHTML=rows.slice(0,100).map(x=>'<article class="catalog-item"><div class="item-main"><strong>'+esc(x.Name)+' · '+esc(x.Variant)+'</strong><small>'+esc(x.Series)+' · '+esc(x.Set)+' · Nr. '+esc(x.Number)+'</small><small>'+esc(x.Rarity)+' · '+esc(x.Locale)+'</small></div></article>').join("")+(rows.length>100?'<p class="muted">Weitere '+(rows.length-100)+' Treffer. Suche eingrenzen.</p>':"");
 }
-function parseCSV(text){
- const rows=[];let row=[],cell="",quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===";"&&!quoted){row.push(cell);cell="";}else if((ch==="\n"||ch==="\r")&&!quoted){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=ch;}
- row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
- const headers=rows.shift().map(x=>x.trim().replace(/^\uFEFF/,""));
- return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()]))).filter(x=>x.Id&&x.Name).map(x=>({Locale:x.Locale,Series:x.Series,Set:x.Set,Id:x.Id,Number:x.Number,Name:x.Name,Variant:x.Variant,Rarity:x.Rarity,Illustrator:x.Illustrator}));
+function parseCSV(source){
+ const lines=source.replace(/^\\uFEFF/,"").split(/\\r?\\n/).filter(line=>line.trim());
+ if(!lines.length)return [];
+ const headers=lines.shift().split(";").map(h=>h.trim().replace(/^"|"$/g,""));
+ return lines.map(line=>{
+  const values=line.split(";").map(v=>v.trim().replace(/^"|"$/g,""));
+  const item=Object.fromEntries(headers.map((h,i)=>[h,values[i]||""]));
+  return item;
+ }).filter(x=>x.Id&&x.Name).map(x=>({Locale:x.Locale,Series:x.Series,Set:x.Set,Id:x.Id,Number:x.Number,Name:x.Name,Variant:x.Variant,Rarity:x.Rarity,Illustrator:x.Illustrator}));
 }
 $("importVariantsBtn").addEventListener("click",e=>{e.preventDefault();$("variantsStatus").textContent="Bitte tippe unten auf „Datei auswählen“."; $("variantsFile").focus();});
 $("variantsFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
   const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);
-  const text=bytes[0]===255&&bytes[1]===254?new TextDecoder("utf-16le").decode(buffer):new TextDecoder("utf-8").decode(buffer);
+  const text=bytes[0]===255&&bytes[1]===254?new TextDecoder("utf-16le").decode(buffer):bytes[0]===254&&bytes[1]===255?new TextDecoder("utf-16be").decode(buffer):new TextDecoder("utf-8").decode(buffer);
   const rows=parseCSV(text);if(!rows.length)throw Error("Keine Kartenvarianten gefunden.");
   variantReference=rows;localStorage.setItem(VARIANTKEY,JSON.stringify(rows));
   $("variantsStatus").textContent=rows.length+" Varianten geladen. Persönliche Mengen, Preise und Notizen wurden ignoriert.";
