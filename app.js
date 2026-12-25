@@ -26,7 +26,7 @@ function render(){
  $("totalCards").textContent=state.cards.length;$("ownedCards").textContent=state.cards.filter(x=>x.owned).length;
  const q=$("cardSearch").value.toLowerCase(),cards=state.cards.filter(x=>[x.name,x.set,x.variant,x.number].join(" ").toLowerCase().includes(q));
  $("cardList").className="list"+(cards.length?"":" empty");
- $("cardList").innerHTML=cards.length?cards.map(x=>`<article class="item">${x.tcgdexImage?'<img class="card-thumb" loading="lazy" src="'+esc(imageSrc(x.tcgdexImage))+'" alt="'+esc(x.name)+'">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(x.name)} · ${esc(x.variant)}</strong><small>${esc(x.set)} · Nr. ${esc(x.number)}</small>${x.owned?'<small class="owned">✓ In deinem Besitz</small>':''}<a class="cardmarket-link" href="${esc(x.cardmarketUrl||x.url||cardmarketSearchUrl(x))}" target="_blank" rel="noopener">Auf Cardmarket suchen ↗</a></div><button class="danger" data-toggle="${state.cards.indexOf(x)}">${x.owned?"Besitz entfernen":"Besitz markieren"}</button></article>`).join(""):"Noch keine passenden Karten erfasst.";
+ $("cardList").innerHTML=cards.length?cards.map(x=>`<article class="item">${x.tcgdexImage?'<img class="card-thumb" loading="lazy" src="'+esc(imageSrc(x.tcgdexImage))+'" alt="'+esc(x.name)+'">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(x.name)} · ${esc(x.variant)}</strong><small>${esc(x.set)} · Nr. ${esc(x.number)}</small>${x.owned?'<small class="owned">✓ In deinem Besitz</small>':''}<a class="cardmarket-link" href="${esc(x.url||x.cardmarketUrl||cardmarketSearchUrl(x))}" target="_blank" rel="noopener">${x.url?"Direkte Cardmarket-Karte ↗":"Cardmarket-Suche (Name, Set, Nummer) ↗"}</a><button class="ghost" data-cardmarket-link="${state.cards.indexOf(x)}">Direktlink hinterlegen</button></div><button class="danger" data-toggle="${state.cards.indexOf(x)}">${x.owned?"Besitz entfernen":"Besitz markieren"}</button></article>`).join(""):"Noch keine passenden Karten erfasst.";
  $("productList").className="list"+(state.products.length?"":" empty");
  $("productList").innerHTML=state.products.length?state.products.map(x=>`<article class="item"><div class="flame">📦</div><div class="item-main"><strong>${esc(x.name)}</strong><small>${esc(x.set)} · ${esc(x.status)} · Menge ${esc(x.quantity)}</small><small>Kaufpreis: ${money(x.price)}</small></div></article>`).join(""):"Noch keine Produkte erfasst.";
  $("priceList").className="list"+(state.prices.length?"":" empty");
@@ -67,7 +67,19 @@ $("catalogList").addEventListener("click",e=>{const b=e.target.closest("[data-im
 $("cardForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget),x={name:f.get("name").trim(),set:f.get("set").trim(),number:f.get("number").trim(),variant:f.get("variant"),url:f.get("url"),cardmarketUrl:f.get("url")||cardmarketSearchUrl({name:f.get("name"),set:f.get("set"),number:f.get("number")}),owned:f.has("owned")};if(state.cards.some(c=>c.name===x.name&&c.set===x.set&&c.number===x.number&&c.variant===x.variant)){alert("Diese identische Kartenvariante ist bereits erfasst.");return}state.cards.push(x);save();e.currentTarget.reset();$("cardDialog").close();render();});
 $("productForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.products.push({name:f.get("name").trim(),set:f.get("set").trim(),status:f.get("status"),quantity:Math.max(1,Number(f.get("quantity")||1)),price:String(f.get("price")||"0").replace(",","." )});save();e.currentTarget.reset();$("productDialog").close();render();});
 $("priceForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.prices.push({label:f.get("label").trim(),cardPrice:String(f.get("cardPrice")).replace(",","."),shipping:String(f.get("shipping")).replace(",","."),condition:f.get("condition"),country:f.get("country"),date:new Date().toISOString()});save();e.currentTarget.reset();$("priceDialog").close();render();});
-$("cardList").addEventListener("click",e=>{const b=e.target.closest("[data-toggle]");if(!b)return;const x=state.cards[Number(b.dataset.toggle)];x.owned=!x.owned;save();render();});
+$("cardList").addEventListener("click",e=>{
+ const linkButton=e.target.closest("[data-cardmarket-link]");
+ if(linkButton){
+  const card=state.cards[Number(linkButton.dataset.cardmarketLink)];
+  const value=prompt("Füge die direkte Cardmarket-Produktadresse dieser deutschen Karte ein:",card.url||"");
+  if(value===null)return;
+  const url=value.trim();
+  if(url&&!/^https?:\\/\\/(www\\.)?cardmarket\\.com\\//i.test(url)){alert("Bitte eine gültige Cardmarket-Adresse einfügen.");return;}
+  card.url=url;save();render();return;
+ }
+ const b=e.target.closest("[data-toggle]");if(!b)return;
+ const x=state.cards[Number(b.dataset.toggle)];x.owned=!x.owned;save();render();
+});
 
 $("exportBackupBtn").addEventListener("click",async()=>{
  const button=$("exportBackupBtn"),status=$("backupStatus");
