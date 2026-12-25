@@ -27,7 +27,7 @@
   say("Vermuteter Name: "+name+" · Nummer: "+(numberMatch?numberMatch[0]:"nicht erkannt")+". Suche passende Karten …");
   search(name,numberMatch?numberMatch[1]:"");
  }catch(e){say("Erkennung nicht eindeutig: "+e.message+" Bitte Namen unten eingeben.")}
-}function search(q,cardNumber){q=String(q||"").trim();if(!q){say("Bitte Kartennamen eingeben.");return}say("Suche bei TCGdex …");fetch("https://api.tcgdex.net/v2/de/cards?name="+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error("TCGdex nicht erreichbar");return r.json()}).then(rows=>{const out=$("scannerResults");if(!rows.length){say("Keine Treffer. Versuche nur den Pokémon-Namen.");out.innerHTML="";return}let matches=rows;
+}function search(q,cardNumber){q=String(q||"").trim();if(q.replace(/[^\p{L}]/gu,"").length<4){say("Kein gültiger Pokémon-Name erkannt („"+q+"“). Bitte den Namen unten eingeben.");return}say("Suche bei TCGdex …");fetch("https://api.tcgdex.net/v2/de/cards?name="+encodeURIComponent(q)).then(r=>{if(!r.ok)throw Error("TCGdex nicht erreichbar");return r.json()}).then(rows=>{const out=$("scannerResults");if(!rows.length){say("Keine Treffer. Versuche nur den Pokémon-Namen.");out.innerHTML="";return}let matches=rows;
    if(cardNumber){
     const target=String(cardNumber).replace(/^0+(?=\\d)/,"");
     const exact=rows.filter(c=>String(c.localId||"").replace(/^0+(?=\\d)/,"")===target);
