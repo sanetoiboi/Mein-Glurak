@@ -16,7 +16,7 @@ function render(){
  renderCatalog();
 }
 function renderCatalog(){
- $("catalogList").innerHTML=catalog.map(c=>{const added=state.cards.some(x=>x.catalogId===c.id),img=c.image?c.image+"/high.webp":"";return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>TCGdex · Deutsch</small></div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`}).join("");
+ $("catalogList").innerHTML=catalog.map(c=>{const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":"");return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small></div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`}).join("");
 }
 async function refreshCatalog(){
  const status=$("catalogStatus"),btn=$("refreshCatalogBtn");status.textContent="Suche deutsche Glurak-Karten bei TCGdex …";btn.disabled=true;
@@ -25,8 +25,22 @@ async function refreshCatalog(){
   const rows=await r.json(),base=rows.filter(x=>/glurak/i.test(x.name));
   const detail=await Promise.all(base.map(async x=>{const item={id:x.id,name:x.name,localId:x.localId,setId:x.id.split("-")[0],setName:x.id.split("-")[0],image:x.image||""};try{const d=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(x.id));if(d.ok){const v=await d.json();item.setName=v.set?.name||item.setName;item.image=v.image||item.image;}}catch{}return item;}));
   catalog=detail.sort((x,y)=>x.setName.localeCompare(y.setName,"de")||x.localId.localeCompare(y.localId,"de",{numeric:true}));
+  try{
+   const cc=await fetch("https://pokemon.cardcorpus.com/v1/pokemon-cards/german/6.json",{cache:"no-store"});
+   if(cc.ok){
+    const data=await cc.json(),extra=(data.cards||[]).filter(x=>x.language==="de"&&x.species?.some(s=>Number(s.id)===6)).map(x=>({
+     id:"cc:"+x.set+":"+x.id,name:x.name,setId:x.set,setName:x.set.split("/").pop().replace(/-/g," ").replace(/\b\w/g,m=>m.toUpperCase()),
+     localId:x.number?.printed||x.id,imageUrl:x.picture?.front?.image?"https://img.cardcorpus.com/s1/480/"+x.picture.front.image+".avif":"",
+     source:"CardCorpus",variant:"Standard"
+    }));
+    const byId=new Map(catalog.map(x=>[x.id,x]));
+    for(const x of extra)if(!byId.has(x.id))byId.set(x.id,x);
+    catalog=[...byId.values()].sort((a,b)=>a.setName.localeCompare(b.setName,"de")||a.localId.localeCompare(b.localId,"de",{numeric:true}));
+    status.textContent="Aktualisiert: TCGdex + CardCorpus · "+catalog.length+" Katalogeinträge (CardCorpus ergänzt "+extra.length+" deutsche Glurak-Karten).";
+   }else status.textContent="TCGdex aktualisiert; CardCorpus derzeit nicht erreichbar.";
+  }catch{status.textContent="TCGdex aktualisiert; CardCorpus-Abgleich derzeit nicht möglich.";}
   localStorage.setItem(CATALOGKEY,JSON.stringify(catalog));renderCatalog();
-  status.textContent="Aktualisiert: "+new Date().toLocaleString("de-AT")+" · "+catalog.length+" deutsche Glurak-Karten. Druck- und Holo-Varianten bitte vor dem Eintragen einzeln prüfen.";
+  if(!status.textContent.startsWith("Aktualisiert: TCGdex"))status.textContent="Aktualisiert: "+new Date().toLocaleString("de-AT")+" · "+catalog.length+" deutsche Glurak-Karten. Zusätzlicher Abgleich nicht vollständig.";
  }catch(e){status.textContent=catalog.length?"Offline: gespeicherter Katalog wird angezeigt. Aktualisierung nicht möglich.":"Katalog konnte nicht geladen werden: "+e.message;renderCatalog();}
  finally{btn.disabled=false;}
 }
