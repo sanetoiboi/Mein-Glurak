@@ -20,7 +20,7 @@ function render(){
 function renderCatalog(){
  const imageOwners=new Map();
  $("catalogList").innerHTML=catalog.map(c=>{
-  const added=state.cards.some(x=>x.catalogId===c.id),rawImage=c.imageUrl||c.image,imageKey=rawImage?String(rawImage).replace(/\\/(high|low)\\.webp$/,""):"",ownerKey=String(c.setId||c.setName)+"|"+imageKey;
+  const added=state.cards.some(x=>x.catalogId===c.id),rawImage=c.imageUrl||c.image,imageKey=rawImage?String(rawImage).replace("/high.webp","").replace("/low.webp",""):"",ownerKey=String(c.setId||c.setName)+"|"+imageKey;
   let img=imageSrc(rawImage);
   if(imageKey&&imageOwners.has(ownerKey)&&imageOwners.get(ownerKey)!==String(c.localId))img="";
   else if(imageKey)imageOwners.set(ownerKey,String(c.localId));
