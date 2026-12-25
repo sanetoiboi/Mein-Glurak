@@ -5,9 +5,21 @@ const money=v=>Number(v||0).toLocaleString("de-AT",{style:"currency",currency:"E
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let catalog=JSON.parse(localStorage.getItem(CATALOGKEY)||"[]");
  // Alte CardCorpus-Einträge aus früheren Katalogversionen entfernen.
- catalog=catalog.filter(card=>card.source!=="CardCorpus");
+ catalog=dedupeCatalogue(catalog.filter(card=>card.source!=="CardCorpus"));
  localStorage.setItem(CATALOGKEY,JSON.stringify(catalog));
 const imageSrc=image=>{if(!image)return "";return /\.(avif|webp|png|jpe?g)(\?.*)?$/i.test(image)?image:image.replace(/\/$/,"")+"/high.webp";};
+const dedupeCatalogue=items=>{
+ const seen=new Set();
+ return items.filter(card=>{
+  const image=String(card.imageUrl||card.image||"").replace(/\/(high|low)\.webp(?:\?.*)?$/i,"").replace(/\?.*$/,"").toLowerCase();
+  const number=String(card.localId||"").toLowerCase().replace(/\s/g,"");
+  const name=String(card.name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const key=image?image+"|"+number+"|"+name:"";
+  if(!key)return true;
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ });
+};
 function render(){
  $("totalCards").textContent=state.cards.length;$("ownedCards").textContent=state.cards.filter(x=>x.owned).length;
  const q=$("cardSearch").value.toLowerCase(),cards=state.cards.filter(x=>[x.name,x.set,x.variant,x.number].join(" ").toLowerCase().includes(q));
@@ -40,7 +52,7 @@ async function refreshCatalog(){
   const r=await fetch("https://api.tcgdex.net/v2/de/cards?name=Glurak",{cache:"no-store"});if(!r.ok)throw Error("TCGdex-Fehler "+r.status);
   const rows=await r.json(),base=rows.filter(x=>/glurak/i.test(x.name||""));if(!base.length){if(catalog.length){status.textContent="Die Datenquelle lieferte keine Karten. Dein gespeicherter Katalog bleibt erhalten.";renderCatalog();return;}throw Error("Die Datenquelle lieferte keine Glurak-Karten.");}
   const detail=await Promise.all(base.map(async x=>{const item={id:x.id,name:x.name,localId:x.localId,setId:x.id.split("-")[0],setName:x.id.split("-")[0],image:x.image||"",variants:{}};try{const d=await fetch("https://api.tcgdex.net/v2/de/cards/"+encodeURIComponent(x.id));if(d.ok){const v=await d.json();item.setName=v.set?.name||item.setName;item.image=v.image||item.image;item.variants=v.variants||{};item.variantsDetailed=v.variants_detailed||[];item.rarity=v.rarity||"";}}catch{}return item;}));
-  catalog=detail.sort((x,y)=>x.setName.localeCompare(y.setName,"de")||x.localId.localeCompare(y.localId,"de",{numeric:true}));
+  catalog=dedupeCatalogue(detail).sort((x,y)=>x.setName.localeCompare(y.setName,"de")||x.localId.localeCompare(y.localId,"de",{numeric:true}));
   status.textContent="Aktualisiert: "+new Date().toLocaleString("de-AT")+" · "+catalog.length+" deutsche Glurak-Karten (nur TCGdex).";
   localStorage.setItem(CATALOGKEY,JSON.stringify(catalog));renderCatalog();
   if(!status.textContent.startsWith("Aktualisiert: TCGdex"))status.textContent="Aktualisiert: "+new Date().toLocaleString("de-AT")+" · "+catalog.length+" deutsche Glurak-Karten. Zusätzlicher Abgleich nicht vollständig.";
