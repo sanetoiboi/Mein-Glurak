@@ -15,3 +15,5 @@
 .card-thumb{width:62px;height:86px;object-fit:contain;flex:0 0 62px;background:#0d0c0b;border:1px solid #49351e;border-radius:7px}
 
 #variantsList{margin-top:12px}.backup-panel .search{margin-top:10px}.backup-panel .catalog-item{align-items:flex-start}.backup-panel .catalog-item small{line-height:1.35}
+
+.cardmarket-link{display:inline-block;margin-top:7px;color:#f0b34e;font-size:12px;text-decoration:underline;text-underline-offset:3px}
