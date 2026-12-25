@@ -14,6 +14,7 @@ function render(){
  $("priceList").className="list"+(state.prices.length?"":" empty");
  $("priceList").innerHTML=state.prices.length?[...state.prices].reverse().map(x=>`<article class="item"><div class="item-main"><strong>${esc(x.label)}</strong><small>${new Date(x.date).toLocaleString("de-AT")} · ${esc(x.condition)} · ${esc(x.country)}</small><small>Karte: ${money(x.cardPrice)} · Versand: ${money(x.shipping)}</small></div></article>`).join(""):"Noch keine Preisstände gespeichert.";
  renderCatalog();
+ renderVariants();
 }
 function renderCatalog(){
  $("catalogList").innerHTML=catalog.map(c=>{const added=state.cards.some(x=>x.catalogId===c.id),img=c.imageUrl||(c.image?c.image+"/high.webp":"");return `<article class="catalog-item">${img?'<img loading="lazy" src="'+esc(img)+'" alt="">':'<div class="flame">🔥</div>'}<div class="item-main"><strong>${esc(c.name)}</strong><small>${esc(c.setName||c.setId)} · Nr. ${esc(c.localId)}</small><small>${esc(c.source||"TCGdex")} · Deutsch</small></div><button class="primary" data-import="${esc(c.id)}" ${added?"disabled":""}>${added?"Erfasst":"+ Hinzufügen"}</button></article>`}).join("");
@@ -92,4 +93,34 @@ $("backupFile").addEventListener("change",async e=>{
 
 
 if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+const VARIANTKEY="mein-glurak-international-variants-v1";
+let variantReference=JSON.parse(localStorage.getItem(VARIANTKEY)||"[]");
+function renderVariants(){
+ const q=($("variantsSearch")?.value||"").toLowerCase();
+ const rows=variantReference.filter(x=>[x.Series,x.Set,x.Id,x.Number,x.Name,x.Variant,x.Rarity].join(" ").toLowerCase().includes(q));
+ $("variantsList").innerHTML=rows.slice(0,100).map(x=>'<article class="catalog-item"><div class="item-main"><strong>'+esc(x.Name)+' · '+esc(x.Variant)+'</strong><small>'+esc(x.Series)+' · '+esc(x.Set)+' · Nr. '+esc(x.Number)+'</small><small>'+esc(x.Rarity)+' · '+esc(x.Locale)+'</small></div></article>').join("")+(rows.length>100?'<p class="muted">Weitere '+(rows.length-100)+' Treffer. Suche eingrenzen.</p>':"");
+}
+function parseCSV(text){
+ const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}else if(ch==='"'){quoted=!quoted;}else if(ch===";"&&!quoted){row.push(cell);cell="";}else if((ch==="\\n"||ch==="\\r")&&!quoted){if(ch==="\\r"&&text[i+1]==="\\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}else cell+=ch;}
+ row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+ const headers=rows.shift().map(x=>x.trim().replace(/^\\uFEFF/,""));
+ return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,(r[i]||"").trim()]))).filter(x=>x.Id&&x.Name).map(x=>({Locale:x.Locale,Series:x.Series,Set:x.Set,Id:x.Id,Number:x.Number,Name:x.Name,Variant:x.Variant,Rarity:x.Rarity,Illustrator:x.Illustrator}));
+}
+$("importVariantsBtn").onclick=()=>$("variantsFile").click();
+$("variantsFile").addEventListener("change",async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const buffer=await file.arrayBuffer(),bytes=new Uint8Array(buffer);
+  const text=bytes[0]===255&&bytes[1]===254?new TextDecoder("utf-16le").decode(buffer):new TextDecoder("utf-8").decode(buffer);
+  const rows=parseCSV(text);if(!rows.length)throw Error("Keine Kartenvarianten gefunden.");
+  variantReference=rows;localStorage.setItem(VARIANTKEY,JSON.stringify(rows));
+  $("variantsStatus").textContent=rows.length+" Varianten geladen. Persönliche Mengen, Preise und Notizen wurden ignoriert.";
+  renderVariants();
+ }catch(err){$("variantsStatus").textContent="CSV konnte nicht gelesen werden: "+err.message;}
+ finally{e.target.value="";}
+});
+$("variantsSearch").addEventListener("input",renderVariants);
+
 render();refreshCatalog();
