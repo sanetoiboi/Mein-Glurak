@@ -38,14 +38,31 @@ $("productForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")re
 $("priceForm").addEventListener("submit",e=>{if(e.submitter?.value!=="save")return;e.preventDefault();const f=new FormData(e.currentTarget);state.prices.push({label:f.get("label").trim(),cardPrice:String(f.get("cardPrice")).replace(",","."),shipping:String(f.get("shipping")).replace(",","."),condition:f.get("condition"),country:f.get("country"),date:new Date().toISOString()});save();e.currentTarget.reset();$("priceDialog").close();render();});
 $("cardList").addEventListener("click",e=>{const b=e.target.closest("[data-toggle]");if(!b)return;const x=state.cards[Number(b.dataset.toggle)];x.owned=!x.owned;save();render();});
 
-$("exportBackupBtn").onclick=()=>{
- const backup={format:"mein-glurak-backup",version:1,createdAt:new Date().toISOString(),state,catalog};
- const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");
- a.href=url;a.download="mein-glurak-sicherung-"+new Date().toISOString().slice(0,10)+".json";
- document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- $("backupStatus").textContent="Sicherung wurde vorbereitet. Speichere die JSON-Datei in der Dateien-App.";
-};
+$("[unused]");
+$("exportBackupBtn").addEventListener("click",async()=>{
+ const button=$("exportBackupBtn"),status=$("backupStatus");
+ try{
+  button.disabled=true;status.textContent="Sicherung wird erstellt …";
+  const backup={format:"mein-glurak-backup",version:1,createdAt:new Date().toISOString(),state,catalog};
+  const json=JSON.stringify(backup,null,2);
+  const file=new File([json],"mein-glurak-sicherung-"+new Date().toISOString().slice(0,10)+".json",{type:"application/json"});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:"Mein Glurak – Datensicherung",text:"Sicherung deiner Sammlung"});
+   status.textContent="Teilen geöffnet. Wähle „In Dateien sichern“, um die Sicherung abzulegen.";
+  }else{
+   const url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+   const link=document.createElement("a");link.href=url;link.download=file.name;link.textContent="JSON-Sicherung öffnen";
+   link.style.display="inline-block";link.style.marginTop="8px";status.textContent="Browser-Teilen nicht verfügbar. ";
+   status.appendChild(link);
+   const opened=window.open(url,"_blank");
+   if(!opened)status.textContent+="Tippe auf „JSON-Sicherung öffnen“ und verwende Teilen → In Dateien sichern.";
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }
+ }catch(err){
+  if(err.name==="AbortError")status.textContent="Teilen abgebrochen. Deine Daten wurden nicht verändert.";
+  else status.textContent="Export fehlgeschlagen: "+err.message;
+ }finally{button.disabled=false;}
+});
 $("importBackupBtn").onclick=()=>$("backupFile").click();
 $("backupFile").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
