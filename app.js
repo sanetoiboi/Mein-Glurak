@@ -153,7 +153,8 @@ async function searchScannerCards(query){
   status.textContent=matches.length+" mögliche Treffer für „"+query+"“. Bitte Bild, Set und Nummer vergleichen.";
  }catch(err){status.textContent="Suche fehlgeschlagen: "+err.message;}
 }
-$("startCameraBtn").addEventListener("click",startScannerCamera);\n$("scannerPhotoInput").addEventListener("change",e=>{scanPhotoFile(e.target.files?.[0]);e.target.value="";});
+$("startCameraBtn").addEventListener("click",startScannerCamera);
+$("scannerPhotoInput").addEventListener("change",e=>{scanPhotoFile(e.target.files?.[0]);e.target.value="";});
 $("stopCameraBtn").addEventListener("click",stopScannerCamera);
 $("captureCardBtn").addEventListener("click",scanCapturedCard);
 $("searchScannerBtn").addEventListener("click",()=>searchScannerCards($("scannerQuery").value));
